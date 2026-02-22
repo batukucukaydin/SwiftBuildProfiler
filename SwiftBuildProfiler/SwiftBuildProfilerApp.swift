@@ -10,9 +10,16 @@ import SwiftData
 
 @main
 struct SwiftBuildProfilerApp: App {
+    @StateObject private var analyzer = BuildAnalyzer()
+    @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            BuildRecord.self,
+            FileProfile.self,
+            FunctionProfile.self,
+            ModuleProfile.self,
+            OptimizationSuggestion.self,
         ])
         let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
@@ -26,6 +33,17 @@ struct SwiftBuildProfilerApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(analyzer)
+                .onAppear {
+                    let context = sharedModelContainer.mainContext
+                    // Only load demo data if user has seen onboarding
+                    // (onboarding handles initial data loading)
+                    if hasSeenOnboarding {
+                        DemoDataProvider.populateDemoData(in: context)
+                    }
+                    analyzer.configure(with: context)
+                }
+                .preferredColorScheme(.dark)
         }
         .modelContainer(sharedModelContainer)
     }
